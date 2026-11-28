@@ -50,16 +50,17 @@ class PassthroughCommand(click.Group):
         # If the script is a URL, we should download it to a tmp dir
         if self.is_url(script_path):
           from ocebuild.sources import request
-          from tempfile import TemporaryDirectory
+          from tempfile import mkdtemp
           with request(script_path) as response:
             # Create a temporary dir and store the script with the same name
             # as the URL's last part (instead of a random name).
-            with TemporaryDirectory(delete = False) as tmpdir:
-              from os.path import join, basename
-              ctx.obj.tmpdir = tmpdir
-              script_path = join(tmpdir, basename(urlparse(script_path).path))
-              with open(script_path, 'wb', encoding="UTF-8") as f:
-                f.write(response.read())
+            tmpdir = mkdtemp(prefix='ocebuild-exec-')
+            from os.path import join, basename
+            ctx.obj.tmpdir = tmpdir
+            filename = basename(urlparse(script_path).path) or 'script.py'
+            script_path = join(tmpdir, filename)
+            with open(script_path, 'wb') as f:
+              f.write(response.read())
 
         # Remove -e/--exec and script_path from args
         new_args = args[:idx] + args[idx+2:]
